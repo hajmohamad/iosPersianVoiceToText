@@ -1,0 +1,52 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build iOS App (.ipa)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve Swift Package dependencies
+        run: xcodebuild -resolvePackageDependencies -project VoiceToTextApp.xcodeproj -scheme VoiceToTextApp
+
+      - name: Archive unsigned iOS app
+        run: |
+          xcodebuild \
+            -project VoiceToTextApp.xcodeproj \
+            -scheme VoiceToTextApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath build/VoiceToTextApp.xcarchive \
+            archive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/VoiceToTextApp.xcarchive/Products/Applications/VoiceToTextApp.app build/ipa/Payload/
+          cd build/ipa
+          zip -r ../VoiceToTextApp-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceToTextApp-unsigned-ipa
+          path: build/VoiceToTextApp-unsigned.ipa
+          if-no-files-found: error
