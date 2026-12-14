@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct TranscriptionDetailView: View {
     let item: TranscriptionItem

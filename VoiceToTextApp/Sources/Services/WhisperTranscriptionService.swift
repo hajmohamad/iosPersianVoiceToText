@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreMedia
 import Foundation
 import Observation
 import WhisperKit
@@ -88,12 +89,12 @@ final class WhisperTranscriptionService {
 
             let config = WhisperKitConfig(
                 model: target.rawValue,
-                modelFolder: modelFolder.path,
-                verbose: false,
-                prewarm: true,
-                load: true,
-                download: false
+                modelFolder: modelFolder.path
             )
+            config.verbose = false
+            config.prewarm = true
+            config.load = true
+            config.download = false
             let initializedPipe = try await WhisperKit(config)
             self.pipe = initializedPipe
             self.loadedModelId = target.rawValue
@@ -124,14 +125,14 @@ final class WhisperTranscriptionService {
 
         let duration = await extractDurationSeconds(for: localURL)
 
-        let decodeOptions = DecodingOptions(
+        var decodeOptions = DecodingOptions(
             task: .transcribe,
             language: language.whisperCode,
-            temperature: 0.0,
-            wordTimestamps: false,
-            skipSpecialTokens: true,
-            chunkingStrategy: .vad
+            temperature: 0.0
         )
+        decodeOptions.skipSpecialTokens = true
+        decodeOptions.wordTimestamps = false
+        decodeOptions.chunkingStrategy = .vad
 
         let results = try await pipe.transcribe(
             audioPath: localURL.path,
